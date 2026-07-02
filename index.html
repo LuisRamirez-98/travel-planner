@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vive Sin Mapa — Planificador de viajes inteligente</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* ── TOKENS ── */
+:root {
+  --ink:       #0f0e0d;
+  --ink-soft:  #4a4845;
+  --ink-muted: #9a9490;
+  --paper:     #faf9f7;
+  --surface:   #ffffff;
+  --border:    #e8e4df;
+  --border-strong: #ccc8c2;
+  --sky:       #1a6bff;
+  --sky-soft:  #e8f0ff;
+  --cheap:     #0d9488;
+  --cheap-soft:#e0f5f3;
+  --mid:       #f97316;
+  --mid-soft:  #fff3e8;
+  --exp:       #dc2626;
+  --exp-soft:  #fef2f2;
+  --pink:      #e11d48;
+  --r: 10px;
+  --r-lg: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.10);
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── NAV ── */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(250,249,247,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px;
+}
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  color: var(--ink);
+  text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+}
+.logo span { color: var(--sky); font-style: italic; }
+.nav-links { display: flex; gap: 1.5rem; list-style: none; }
+.nav-links a { text-decoration: none; color: var(--ink-soft); font-size: 14px; font-weight: 500; transition: color .15s; }
+.nav-links a:hover { color: var(--sky); }
+.nav-cta {
+  background: var(--ink); color: #fff;
+  border: none; border-radius: 20px;
+  padding: 7px 18px; font-size: 13px; font-weight: 500;
+  cursor: pointer; font-family: inherit;
+  text-decoration: none;
+  transition: background .15s;
+}
+.nav-cta:hover { background: var(--sky); }
+
+/* ── HERO ── */
+.hero {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 5rem 2rem 3rem;
+  text-align: center;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--sky-soft); color: var(--sky);
+  border-radius: 20px; padding: 5px 14px;
+  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: 1.25rem;
+}
+.hero h1 em { font-style: italic; color: var(--sky); }
+.hero p {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  max-width: 520px;
+  margin: 0 auto 2.5rem;
+}
+
+/* ── PLANNER CARD ── */
+.planner {
+  max-width: 820px;
+  margin: 0 auto 4rem;
+  padding: 0 1rem;
+}
+.planner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* budget tabs */
+.budget-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.budget-tabs::-webkit-scrollbar { display: none; }
+.btab {
+  flex: 1; min-width: 100px;
+  padding: 14px 8px;
+  background: none; border: none;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border-bottom: 2px solid transparent;
+  transition: all .15s;
+  position: relative;
+}
+.btab:hover { background: var(--paper); }
+.btab.active {
+  border-bottom-color: var(--sky);
+  background: var(--sky-soft);
+}
+.btab i { font-size: 16px; color: var(--ink-muted); }
+.btab.active i { color: var(--sky); }
+.btab .btab-name { font-size: 12px; font-weight: 600; color: var(--ink); }
+.btab .btab-sub { font-size: 10px; color: var(--ink-muted); }
+.btab.active .btab-name { color: var(--sky); }
+
+/* form */
+.form-body { padding: 1.5rem; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; }
+.field input, .field select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+  outline: none;
+  appearance: none;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px rgba(26,107,255,.12);
+}
+.input-wrap { position: relative; }
+.input-wrap i {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: var(--ink-muted); font-size: 14px;
+  pointer-events: none;
+}
+.input-wrap input { padding-left: 34px; }
+
+.search-btn {
+  width: 100%;
+  padding: 13px;
+  background: var(--sky);
+  color: #fff;
+  border: none;
+  border-radius: var(--r);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s, transform .1s;
+  margin-top: 4px;
+}
+.search-btn:hover { background: #1459e0; }
+.search-btn:active { transform: scale(.99); }
+.search-btn:disabled { background: var(--border-strong); cursor: not-allowed; }
+
+/* ── CALENDAR ── */
+.cal-section {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem;
+  display: none;
+}
+.cal-section.visible { display: block; }
+.cal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  margin-bottom: 1rem;
+}
+.cal-header h3 { font-size: 15px; font-weight: 600; }
+.cal-mode-tabs {
+  display: flex;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px;
+}
+.cmode-btn {
+  padding: 5px 14px; border: none; background: none;
+  border-radius: 16px; font-size: 12px; font-weight: 500;
+  cursor: pointer; font-family: inherit; color: var(--ink-muted);
+  transition: all .15s;
+}
+.cmode-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+}
+.cal-legend {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 11px; color: var(--ink-muted);
+  margin-bottom: 1rem; flex-wrap: wrap;
+}
+.legend-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  display: inline-block; margin-right: 4px;
+}
+.cal-months { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cal-month {}
+.month-header {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-bottom: .75rem;
+}
+.month-header h4 { font-size: 13px; font-weight: 600; text-transform: capitalize; }
+.mnav {
+  background: none; border: 1px solid var(--border); border-radius: 50%;
+  width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--ink-soft); font-size: 11px;
+  transition: all .15s;
+}
+.mnav:hover { background: var(--paper); border-color: var(--border-strong); }
+.day-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.dname { text-align: center; font-size: 10px; font-weight: 600; color: var(--ink-muted); padding: 4px 0; }
+.day {
+  aspect-ratio: 1; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500;
+  cursor: pointer; transition: transform .1s, filter .1s;
+  position: relative;
+}
+.day:hover:not(.empty):not(.past) { transform: scale(1.1); filter: brightness(1.12); }
+.day.empty { background: none; cursor: default; }
+.day.past { opacity: .28; cursor: not-allowed; }
+.day.cheap { background: var(--cheap); color: #fff; }
+.day.mid { background: var(--mid); color: #fff; }
+.day.expensive { background: var(--exp); color: #fff; }
+.day.sel-start, .day.sel-end {
+  background: var(--pink) !important; color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(225,29,72,.22);
+}
+.day.in-range {
+  background: rgba(13,148,136,.18) !important;
+  color: var(--ink) !important;
+  border-radius: 0;
+}
+
+/* ── RESULTS ── */
+.results-section {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem;
+  display: none;
+}
+.results-section.visible { display: block; }
+.trip-summary {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--cheap-soft);
+  border: 1px solid rgba(13,148,136,.25);
+  border-radius: var(--r);
+  padding: 10px 14px;
+  margin-bottom: .75rem;
+}
+.trip-summary i { color: var(--cheap); }
+.trip-summary span { font-size: 13px; font-weight: 500; color: var(--cheap); }
+.tip-bar {
+  background: var(--mid-soft);
+  border: 1px solid rgba(249,115,22,.2);
+  border-radius: var(--r);
+  padding: 9px 13px;
+  font-size: 12px;
+  color: #92400e;
+  margin-bottom: 1.25rem;
+  line-height: 1.5;
+}
+.res-block { margin-bottom: 1.25rem; }
+.res-label {
+  font-size: 11px; font-weight: 700; color: var(--ink-muted);
+  text-transform: uppercase; letter-spacing: .05em;
+  margin-bottom: .6rem;
+  display: flex; align-items: center; gap: 6px;
+}
+.options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .13s, background .13s;
+  position: relative;
+}
+.opt-card:hover { border-color: var(--border-strong); background: #fff; }
+.opt-card.selected { border: 2px solid var(--sky); background: var(--sky-soft); }
+.opt-card .rec-badge {
+  position: absolute; top: -1px; right: 10px;
+  background: var(--cheap); color: #fff;
+  font-size: 9px; font-weight: 700; letter-spacing: .03em;
+  padding: 2px 8px; border-radius: 0 0 6px 6px;
+  text-transform: uppercase;
+}
+.opt-name { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.opt-detail { font-size: 11px; color: var(--ink-muted); line-height: 1.4; }
+.opt-price { font-size: 16px; font-weight: 600; color: var(--sky); margin-top: 6px; }
+.opt-rating { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+.opt-rating .stars { color: #f59e0b; }
+.total-bar {
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-lg);
+  padding: 14px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 1rem;
+}
+.total-label { font-size: 12px; color: rgba(255,255,255,.6); }
+.total-amount { font-size: 24px; font-weight: 600; font-family: 'DM Serif Display', serif; }
+.itinerary-btn {
+  width: 100%; margin-top: 10px;
+  padding: 12px;
+  background: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r);
+  font-size: 14px; font-weight: 500; font-family: inherit;
+  color: var(--ink); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: background .13s;
+}
+.itinerary-btn:hover { background: var(--paper); }
+
+/* ── API NOTICE ── */
+.api-notice {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.5rem;
+  margin: 0 1rem 4rem;
+  max-width: 820px;
+  margin-left: auto; margin-right: auto;
+}
+.api-notice h3 { font-size: 15px; font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.api-notice h3 i { color: var(--sky); }
+.api-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.api-step {
+  display: flex; gap: 12px; align-items: flex-start;
+  font-size: 13px; color: var(--ink-soft);
+}
+.step-num {
+  min-width: 24px; height: 24px;
+  background: var(--sky-soft); color: var(--sky);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0; margin-top: 1px;
+}
+.api-step code {
+  background: var(--border);
+  border-radius: 4px; padding: 1px 6px;
+  font-size: 11px; font-family: monospace;
+  color: var(--ink);
+}
+.api-step a { color: var(--sky); text-decoration: none; }
+.api-step a:hover { text-decoration: underline; }
+
+/* ── FEATURES ── */
+.features {
+  max-width: 820px; margin: 0 auto 5rem;
+  padding: 0 1rem;
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 16px;
+}
+.feat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.25rem;
+}
+.feat-icon {
+  width: 40px; height: 40px;
+  background: var(--sky-soft);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--sky); font-size: 18px;
+  margin-bottom: .75rem;
+}
+.feat-card h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.feat-card p { font-size: 12px; color: var(--ink-muted); line-height: 1.5; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: var(--ink-muted);
+}
+footer .logo { font-size: 16px; }
+
+/* ── SPINNER ── */
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .form-row, .form-row3, .cal-months, .options-grid, .features { grid-template-columns: 1fr; }
+  .hero { padding: 3rem 1.25rem 2rem; }
+  nav { padding: 0 1rem; }
+  .nav-links { display: none; }
+  .form-body { padding: 1rem; }
+  .cal-section, .results-section { padding: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#"><i class="fa-solid fa-compass" style="color:var(--sky);font-size:18px"></i> Vive <em style="font-style:italic;color:var(--sky)">Sin Mapa</em></a>
+  <ul class="nav-links">
+    <li><a href="#planner">Planificar</a></li>
+    <li><a href="#como-funciona">Cómo funciona</a></li>
+  </ul>
+  <a href="#planner" class="nav-cta">Planificar viaje</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow"><i class="fa-solid fa-compass"></i> Planificador de viajes</div>
+  <h1>Viaja más, <em>planea inteligente</em></h1>
+  <p>Elige tu presupuesto, selecciona fechas con el calendario de precios y encuentra las mejores opciones de vuelo, hotel y transporte — sin perderte en el proceso.</p>
+</section>
+
+<!-- PLANNER -->
+<section class="planner" id="planner">
+  <div class="planner-card">
+
+    <!-- Budget tabs -->
+    <div class="budget-tabs" id="budgetTabs">
+      <button class="btab" data-level="austero" onclick="selectBudget(this)">
+        <i class="fa-solid fa-person-hiking"></i>
+        <span class="btab-name">Austero</span>
+        <span class="btab-sub">Mínimo esencial</span>
+      </button>
+      <button class="btab" data-level="mod-austero" onclick="selectBudget(this)">
+        <i class="fa-solid fa-wallet"></i>
+        <span class="btab-name">Mod. Austero</span>
+        <span class="btab-sub">Cómodo y económico</span>
+      </button>
+      <button class="btab active" data-level="moderado" onclick="selectBudget(this)">
+        <i class="fa-solid fa-briefcase"></i>
+        <span class="btab-name">Moderado</span>
+        <span class="btab-sub">Buen balance</span>
+      </button>
+      <button class="btab" data-level="mod-plus" onclick="selectBudget(this)">
+        <i class="fa-solid fa-gem"></i>
+        <span class="btab-name">Mod. Plus</span>
+        <span class="btab-sub">Confort elevado</span>
+      </button>
+      <button class="btab" data-level="sin-limites" onclick="selectBudget(this)">
+        <i class="fa-solid fa-crown"></i>
+        <span class="btab-name">Sin límites</span>
+        <span class="btab-sub">Experiencia premium</span>
+      </button>
+    </div>
+
+    <!-- Form -->
+    <div class="form-body">
+      <div class="form-row">
+        <div class="field">
+          <label>Origen</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-location-dot"></i>
+            <input type="text" id="origin" value="Ciudad de México" placeholder="Ciudad de origen">
+          </div>
+        </div>
+        <div class="field">
+          <label>Destino</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-map-pin"></i>
+            <input type="text" id="destination" placeholder="ej. Tokyo, París, Cancún">
+          </div>
+        </div>
+      </div>
+      <div class="form-row3">
+        <div class="field">
+          <label>Tipo de viaje</label>
+          <select id="tripType">
+            <option>Redondo</option>
+            <option>Solo ida</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Viajeros</label>
+          <select id="travelers">
+            <option>1 persona</option>
+            <option>2 personas</option>
+            <option>3-4 personas</option>
+            <option>5+ personas</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Duración</label>
+          <select id="duration">
+            <option>Recomendada</option>
+            <option>3-4 noches</option>
+            <option>5-7 noches</option>
+            <option>8-14 noches</option>
+            <option>+15 noches</option>
+          </select>
+        </div>
+      </div>
+      <button class="search-btn" id="searchBtn" onclick="startSearch()">
+        <i class="fa-solid fa-calendar-days"></i>
+        Ver calendario de precios
+      </button>
+    </div>
+
+    <!-- Calendar -->
+    <div class="cal-section" id="calSection">
+      <div class="cal-header">
+        <h3><i class="fa-regular fa-calendar" style="color:var(--sky);margin-right:6px"></i>Selecciona tus fechas</h3>
+        <div class="cal-mode-tabs">
+          <button class="cmode-btn active" onclick="setMode('especificas',this)">Fechas específicas</button>
+          <button class="cmode-btn" onclick="setMode('flexibles',this)">Fechas flexibles</button>
+        </div>
+      </div>
+      <div class="cal-legend">
+        <span><span class="legend-dot" style="background:var(--cheap)"></span>Precio bajo</span>
+        <span><span class="legend-dot" style="background:var(--mid)"></span>Precio medio</span>
+        <span><span class="legend-dot" style="background:var(--exp)"></span>Precio alto</span>
+        <span><span class="legend-dot" style="background:var(--pink)"></span>Seleccionado</span>
+      </div>
+      <div class="cal-months" id="calMonths"></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-section" id="resultsSection">
+      <div class="trip-summary">
+        <i class="fa-solid fa-moon"></i>
+        <span id="summaryText"></span>
+      </div>
+      <div class="tip-bar" id="tipBar"></div>
+
+      <div class="res-block">
+        <div class="res-label"><i class="fa-solid fa-plane"></i> Vuelos</div>
+        <div class="options-grid" id="flightsGrid"></div>
+      </div>
+      <div class="res-block">
+        <div class="res-label"><i class="fa-solid fa-hotel"></i> Hoteles</div>
+        <div class="options-grid" id="hotelsGrid"></div>
+      </div>
+      <div class="res-block">
+        <div class="res-label"><i class="fa-solid fa-train-subway"></i> Transporte local</div>
+        <div class="options-grid" id="transportGrid"></div>
+      </div>
+
+      <div class="total-bar">
+        <div>
+          <div class="total-label" id="totalLabel">Total estimado</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:2px">vuelo + hotel + transporte</div>
+        </div>
+        <div class="total-amount" id="totalAmount">—</div>
+      </div>
+      <button class="itinerary-btn" id="itinBtn">
+        <i class="fa-regular fa-calendar-check"></i>
+        Ver itinerario día por día
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- API INSTRUCTIONS -->
+<section class="api-notice" id="como-funciona">
+  <h3><i class="fa-solid fa-plug-circle-bolt"></i> Cómo conectar datos reales</h3>
+  <p style="font-size:13px;color:var(--ink-muted);margin-bottom:1rem">
+    Esta versión usa precios simulados. Para conectar APIs reales sigue estos pasos:
+  </p>
+  <ol class="api-steps">
+    <li class="api-step">
+      <div class="step-num">1</div>
+      <div><strong>Amadeus (vuelos):</strong> Regístrate gratis en <a href="https://developers.amadeus.com" target="_blank">developers.amadeus.com</a>. Obtén tu <code>API_KEY</code> y <code>API_SECRET</code>. Usa el endpoint <code>GET /v2/shopping/flight-offers</code>.</div>
+    </li>
+    <li class="api-step">
+      <div class="step-num">2</div>
+      <div><strong>Booking.com (hoteles):</strong> Aplica al <a href="https://www.booking.com/affiliate-program/" target="_blank">programa afiliado</a>. Una vez aprobado, usa la <code>Demand API</code> con tu <code>affiliate_id</code> para buscar hoteles por ciudad y fechas.</div>
+    </li>
+    <li class="api-step">
+      <div class="step-num">3</div>
+      <div><strong>Backend requerido:</strong> GitHub Pages es solo HTML, por lo que necesitas un pequeño backend para proteger tus API keys. Puedes usar <strong>Cloudflare Workers</strong> (gratis) como proxy, o desplegar en <strong>Render</strong> con Flask — igual que tu sistema Lazza.</div>
+    </li>
+    <li class="api-step">
+      <div class="step-num">4</div>
+      <div><strong>Reemplaza las funciones:</strong> Busca en el código los comentarios <code>/* ── API CALL ── */</code> y sustituye los datos simulados por las respuestas reales de Amadeus y Booking.</div>
+    </li>
+    <li class="api-step">
+      <div class="step-num">5</div>
+      <div><strong>Transporte local:</strong> Usa <code>Google Maps Distance Matrix API</code> para calcular tiempos y costos de traslado entre aeropuerto y hotel.</div>
+    </li>
+  </ol>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="feat-card">
+    <div class="feat-icon"><i class="fa-solid fa-palette"></i></div>
+    <h4>Calendario de precios</h4>
+    <p>Visualiza al instante qué días son baratos (verde), moderados (naranja) o caros (rojo) para tu ruta.</p>
+  </div>
+  <div class="feat-card">
+    <div class="feat-icon"><i class="fa-solid fa-sliders"></i></div>
+    <h4>Ajuste a tu medida</h4>
+    <p>Cambia vuelo, hotel o transporte independientemente y el total se actualiza en tiempo real.</p>
+  </div>
+  <div class="feat-card">
+    <div class="feat-icon"><i class="fa-solid fa-lightbulb"></i></div>
+    <h4>Noches recomendadas</h4>
+    <p>El sistema te dice cuántas noches son suficientes para cada destino, basado en datos curados.</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a class="logo" href="#"><i class="fa-solid fa-compass" style="color:var(--sky);font-size:16px"></i> Vive <em style="font-style:italic;color:var(--sky)">Sin Mapa</em></a>
+  <span>© 2025 Vive Sin Mapa · Datos simulados — conecta Amadeus y Booking para datos reales</span>
+</footer>
+
+<script>
+/* ════════════════════════════════
+   DATOS Y CONFIG
+════════════════════════════════ */
+const BUDGETS = {
+  'austero':      { label:'Austero',      flight:'Clase económica básica', hotel:'Hostal / hotel económico', transport:'Metro + autobús', fM:.70, hM:.50 },
+  'mod-austero':  { label:'Mod. Austero', flight:'Clase económica',       hotel:'Hotel 2-3 estrellas',      transport:'Metro + bus exprés', fM:.85, hM:.70 },
+  'moderado':     { label:'Moderado',     flight:'Clase turista',         hotel:'Hotel 3 estrellas',        transport:'Metro + taxi / Uber', fM:1,   hM:1   },
+  'mod-plus':     { label:'Mod. Plus',    flight:'Turista Plus',          hotel:'Hotel 4 estrellas',        transport:'Taxi ejecutivo / Uber', fM:1.5, hM:1.7 },
+  'sin-limites':  { label:'Sin límites',  flight:'Business Class',        hotel:'Hotel 5★ / boutique',      transport:'Transporte privado VIP', fM:3.5, hM:4.0 },
+};
+
+const CITIES = {
+  'tokyo':      { nights:7, tips:'Mínimo 5 noches para lo esencial. 7 noches ideal para incluir un día trip a Kyoto y Nara.', baseF:900, baseH:80 },
+  'paris':      { nights:5, tips:'4 noches para los clásicos. 6 si quieres Versalles y Montmartre con calma.', baseF:700, baseH:120 },
+  'nueva york': { nights:5, tips:'5 noches para Manhattan, Brooklyn y los principales museos.', baseF:350, baseH:180 },
+  'nyc':        { nights:5, tips:'5 noches para Manhattan, Brooklyn y los principales museos.', baseF:350, baseH:180 },
+  'barcelona':  { nights:4, tips:'4 noches perfectas. 5 si quieres incluir una escapada a Costa Brava.', baseF:650, baseH:100 },
+  'roma':       { nights:5, tips:'5 noches para la Roma clásica. 7 si agregas Florencia o Nápoles.', baseF:680, baseH:110 },
+  'cancún':     { nights:5, tips:'5 noches ideal. 7 si planeas visitar Chichén Itzá y Tulum.', baseF:120, baseH:80 },
+  'miami':      { nights:4, tips:'4 noches perfectas para South Beach, Wynwood y los Everglades.', baseF:280, baseH:150 },
+  'madrid':     { nights:4, tips:'4 noches para el centro. 6 si agregas Toledo o Segovia.', baseF:660, baseH:95 },
+  'amsterdam':  { nights:4, tips:'3-4 noches suficientes para canales, museos y barrios.', baseF:720, baseH:130 },
+  'bangkok':    { nights:6, tips:'6 noches mínimo. Ciudad enorme con escapadas a Ayutthaya y Pattaya.', baseF:820, baseH:55 },
+  'cdmx':       { nights:4, tips:'4-5 noches para explorar la capital con calma.', baseF:0, baseH:60 },
+  'los angeles':{ nights:5, tips:'5 noches para Hollywood, Santa Monica, Venice Beach y Malibu.', baseF:320, baseH:160 },
+  'dubai':      { nights:5, tips:'4-5 noches para el lujo, el desierto y los souks históricos.', baseF:780, baseH:200 },
+  'london':     { nights:5, tips:'5 noches para los barrios icónicos, museos y day trip a Oxford.', baseF:720, baseH:160 },
+  'londres':    { nights:5, tips:'5 noches para los barrios icónicos, museos y day trip a Oxford.', baseF:720, baseH:160 },
+};
+
+/* ── ESTADO ── */
+let currentBudget = 'moderado';
+let viewYear = new Date().getFullYear();
+let viewMonth = new Date().getMonth();
+let selStart = null, selEnd = null;
+let priceMap = {};
+let cityData = null;
+let picked = { flight: 0, hotel: 0, transport: 0 };
+let generatedOptions = null;
+
+/* ════════════════════════════════
+   BUDGET
+════════════════════════════════ */
+function selectBudget(el) {
+  document.querySelectorAll('.btab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentBudget = el.dataset.level;
+  if (generatedOptions) renderResults();
+}
+
+/* ════════════════════════════════
+   SEARCH
+════════════════════════════════ */
+function startSearch() {
+  const dest = document.getElementById('destination').value.trim();
+  if (!dest) { document.getElementById('destination').focus(); return; }
+
+  cityData = getCity(dest);
+  generatePriceMap(cityData.baseF);
+  selStart = null; selEnd = null;
+  generatedOptions = null;
+
+  document.getElementById('calSection').classList.add('visible');
+  document.getElementById('resultsSection').classList.remove('visible');
+  renderCalendar();
+
+  document.getElementById('searchBtn').innerHTML =
+    '<i class="fa-solid fa-rotate"></i> Actualizar búsqueda';
+}
+
+/* ════════════════════════════════
+   PRECIO SIMULADO
+   /* ── API CALL ──
+   Aquí reemplaza con: GET https://tu-backend.com/api/flights?origin=...&dest=...
+════════════════════════════════ */
+function generatePriceMap(baseF) {
+  priceMap = {};
+  const start = new Date(viewYear, viewMonth, 1);
+  for (let i = 0; i < 90; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    const key = dateKey(d);
+    const dow = d.getDay();
+    const week = Math.floor(i / 7);
+    let mult = 1;
+    if (dow === 5 || dow === 6) mult = 1.35;
+    else if (dow === 0) mult = 1.15;
+    if (week % 3 === 1) mult *= 0.78;
+    if (week % 3 === 2) mult *= 1.20;
+    mult += Math.sin(i * 2.3) * 0.07;
+    priceMap[key] = Math.max(50, Math.round(baseF * mult * (0.92 + Math.random() * 0.16)));
+  }
+}
+
+function dateKey(d) { return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+
+function priceLevel(price, base) {
+  if (price < base * 0.88) return 'cheap';
+  if (price < base * 1.12) return 'mid';
+  return 'expensive';
+}
+
+/* ════════════════════════════════
+   CALENDARIO
+════════════════════════════════ */
+function renderCalendar() {
+  const wrap = document.getElementById('calMonths');
+  wrap.innerHTML = '';
+  wrap.appendChild(buildMonth(viewYear, viewMonth, true));
+  const m2 = (viewMonth + 1) % 12;
+  const y2 = viewMonth === 11 ? viewYear + 1 : viewYear;
+  wrap.appendChild(buildMonth(y2, m2, false));
+}
+
+function buildMonth(yr, mo, isLeft) {
+  const names = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const div = document.createElement('div');
+  div.className = 'cal-month';
+
+  // header
+  const hdr = document.createElement('div'); hdr.className = 'month-header';
+  if (isLeft) {
+    const prev = document.createElement('button'); prev.className = 'mnav';
+    prev.innerHTML = '&#8249;';
+    prev.onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); };
+    hdr.appendChild(prev);
+  } else {
+    const sp = document.createElement('span'); sp.style.width = '26px'; hdr.appendChild(sp);
+  }
+  const ttl = document.createElement('h4'); ttl.textContent = names[mo]; hdr.appendChild(ttl);
+  if (!isLeft) {
+    const next = document.createElement('button'); next.className = 'mnav';
+    next.innerHTML = '&#8250;';
+    next.onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); };
+    hdr.appendChild(next);
+  } else {
+    const sp = document.createElement('span'); sp.style.width = '26px'; hdr.appendChild(sp);
+  }
+  div.appendChild(hdr);
+
+  // grid
+  const grid = document.createElement('div'); grid.className = 'day-grid';
+  ['D','L','M','M','J','V','S'].forEach(n => {
+    const dn = document.createElement('div'); dn.className = 'dname'; dn.textContent = n; grid.appendChild(dn);
+  });
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const firstDow = new Date(yr, mo, 1).getDay();
+  const daysInMo = new Date(yr, mo + 1, 0).getDate();
+
+  for (let i = 0; i < firstDow; i++) {
+    const e = document.createElement('div'); e.className = 'day empty'; grid.appendChild(e);
+  }
+  for (let d = 1; d <= daysInMo; d++) {
+    const date = new Date(yr, mo, d);
+    const key = dateKey(date);
+    const cell = document.createElement('div');
+    cell.className = 'day';
+    const isPast = date < today;
+
+    if (isPast) {
+      cell.classList.add('past', 'mid');
+    } else {
+      const price = priceMap[key];
+      const lvl = priceLevel(price || cityData.baseF, cityData.baseF);
+      cell.classList.add(lvl);
+      cell.title = price ? `$${price.toLocaleString()} USD` : '';
+    }
+
+    // range styles
+    if (selStart && selEnd) {
+      const t = date.getTime();
+      if (t === selStart.getTime()) cell.classList.add('sel-start');
+      else if (t === selEnd.getTime()) cell.classList.add('sel-end');
+      else if (date > selStart && date < selEnd) cell.classList.add('in-range');
+    } else if (selStart && date.getTime() === selStart.getTime()) {
+      cell.classList.add('sel-start');
+    }
+
+    cell.textContent = d;
+    if (!isPast) cell.onclick = () => handleDay(new Date(yr, mo, d));
+    grid.appendChild(cell);
+  }
+  div.appendChild(grid);
+  return div;
+}
+
+function handleDay(date) {
+  if (!selStart || selEnd) { selStart = date; selEnd = null; }
+  else if (date < selStart) { selStart = date; selEnd = null; }
+  else { selEnd = date; }
+  renderCalendar();
+  if (selStart && selEnd) buildResults();
+}
+
+function setMode(mode, el) {
+  document.querySelectorAll('.cmode-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  if (mode === 'flexibles') autoPickCheapest();
+}
+
+function autoPickCheapest() {
+  let best = null, bestSum = Infinity;
+  const nights = cityData.nights;
+  const start = new Date(viewYear, viewMonth, 1);
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(start); d.setDate(d.getDate() + i);
+    let sum = 0;
+    for (let j = 0; j < nights; j++) {
+      const nd = new Date(d); nd.setDate(nd.getDate() + j);
+      sum += priceMap[dateKey(nd)] || cityData.baseF;
+    }
+    if (sum < bestSum) { bestSum = sum; best = new Date(d); }
+  }
+  if (best) {
+    selStart = best;
+    selEnd = new Date(best); selEnd.setDate(selEnd.getDate() + nights);
+    renderCalendar();
+    buildResults();
+  }
+}
+
+/* ════════════════════════════════
+   GENERAR OPCIONES
+   /* ── API CALL ──
+   Aquí reemplaza con llamadas reales a:
+   - Amadeus: /v2/shopping/flight-offers
+   - Booking: /v1/static/properties/list
+════════════════════════════════ */
+function buildResults() {
+  const b = BUDGETS[currentBudget];
+  const nights = Math.round((selEnd - selStart) / 86400000);
+  const sk = dateKey(selStart);
+  const flightBase = (priceMap[sk] || cityData.baseF) * b.fM;
+  const hotelBase = cityData.baseH * b.hM;
+
+  const flights = [
+    { name: `Vuelo directo · ${airline(0)}`, detail: `${b.flight} · sin escalas · ${flightHrs()} hrs`, price: Math.round(flightBase * r(.9,.15)), rating: 4.5, rec: true },
+    { name: `Con escala · ${airline(1)}`,    detail: `${b.flight} · 1 escala`,                         price: Math.round(flightBase * r(.68,.1)), rating: 4.1, rec: false },
+  ];
+  const hotels = [
+    { name: `${hotel(0)} ★`,  detail: `${b.hotel} · zona céntrica · desayuno incl.`, price: Math.round(hotelBase * r(.95,.1)), rating: 4.6, rec: true },
+    { name: hotel(1),          detail: `${b.hotel} · buena ubicación`,                price: Math.round(hotelBase * r(.72,.1)), rating: 4.2, rec: false },
+  ];
+  const transports = [
+    { name: b.transport,           detail: 'Traslado aeropuerto + movilidad diaria', price: tprice(0), rating: 4.4, rec: true },
+    { name: altTransport(),        detail: 'Opción alternativa con mayor flexibilidad', price: tprice(1), rating: 4.0, rec: false },
+  ];
+
+  generatedOptions = { flights, hotels, transports, nights };
+  picked = { flight: 0, hotel: 0, transport: 0 };
+  renderResults();
+}
+
+function r(base, spread) { return base + (Math.random() * spread); }
+
+function renderResults() {
+  const b = BUDGETS[currentBudget];
+  const { flights, hotels, transports, nights } = generatedOptions;
+  const dest = document.getElementById('destination').value;
+  const fmt = d => `${d.getDate()} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][d.getMonth()]}`;
+
+  document.getElementById('summaryText').textContent =
+    `${nights} noches · ${fmt(selStart)} → ${fmt(selEnd)} · ${dest}`;
+  document.getElementById('tipBar').innerHTML =
+    `<i class="fa-solid fa-circle-info" style="color:var(--mid);margin-right:5px"></i>${cityData.tips}`;
+
+  renderGrid('flightsGrid', flights, 'flight', '');
+  renderGrid('hotelsGrid', hotels, 'hotel', ' / noche');
+  renderGrid('transportGrid', transports, 'transport', ' / día');
+
+  const total =
+    flights[picked.flight].price +
+    hotels[picked.hotel].price * nights +
+    transports[picked.transport].price * nights;
+
+  document.getElementById('totalLabel').textContent =
+    `Total estimado · ${nights} noches · ${document.getElementById('travelers').value}`;
+  document.getElementById('totalAmount').textContent = `$${total.toLocaleString()} USD`;
+
+  document.getElementById('itinBtn').onclick = () => {
+    const msg = `Dame el itinerario día por día para ${dest} del ${fmt(selStart)} al ${fmt(selEnd)}, presupuesto ${b.label.toLowerCase()}. Incluye horarios, actividades y tips locales.`;
+    alert('Itinerario generado para:\n' + msg + '\n\n(En producción, esto abre el planificador de días o llama a tu IA integrada)');
+  };
+
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderGrid(id, items, type, suffix) {
+  const grid = document.getElementById(id);
+  grid.innerHTML = items.map((item, i) => `
+    <div class="opt-card ${picked[type] === i ? 'selected' : ''} ${item.rec ? '' : ''}" onclick="pickOpt('${type}',${i})">
+      ${item.rec ? '<div class="rec-badge">Recomendado</div>' : ''}
+      <div class="opt-name">${item.name}</div>
+      <div class="opt-detail">${item.detail}</div>
+      <div class="opt-price">$${item.price.toLocaleString()} USD${suffix}</div>
+      <div class="opt-rating"><span class="stars">★</span> ${item.rating.toFixed(1)}</div>
+    </div>
+  `).join('');
+}
+
+function pickOpt(type, idx) {
+  picked[type] = idx;
+  renderResults();
+}
+
+/* ════════════════════════════════
+   HELPERS DATOS SIMULADOS
+════════════════════════════════ */
+function getCity(dest) {
+  const d = dest.toLowerCase().trim();
+  for (const k of Object.keys(CITIES)) if (d.includes(k)) return { key: k, ...CITIES[k] };
+  return { key: d, nights: 5, tips: 'Recomendamos 4-5 noches para conocer el destino con calma.', baseF: 500, baseH: 90 };
+}
+
+function airline(i) {
+  const map = {
+    'austero':     [['VivaAerobus','Volaris'],['Aeromexico Basic','Spirit']],
+    'mod-austero': [['Copa Airlines','Interjet'],['VivaAerobus Plus','Volaris Plus']],
+    'moderado':    [['Aeromexico','United'],['Delta','American Airlines']],
+    'mod-plus':    [['Aeromexico Premier','Air France'],['Iberia','KLM']],
+    'sin-limites': [['Aeromexico Business','Emirates'],['Lufthansa Business','British Airways']],
+  };
+  const opts = (map[currentBudget] || map['moderado'])[i];
+  return opts[Math.floor(Math.random() * opts.length)];
+}
+
+function hotel(i) {
+  const map = {
+    'austero':     [['Selina Hostel','Generator'],['Beds & More','Smart Travel Hostel']],
+    'mod-austero': [['Ibis Hotel','Tune Hotels'],['Comfort Inn','Holiday Inn Express']],
+    'moderado':    [['Marriott','Hilton Garden Inn'],['Hyatt Place','Courtyard']],
+    'mod-plus':    [['Renaissance','Sofitel'],['Westin','Le Méridien']],
+    'sin-limites': [['Four Seasons','Ritz-Carlton'],['Mandarin Oriental','Park Hyatt']],
+  };
+  const opts = (map[currentBudget] || map['moderado'])[i];
+  return opts[Math.floor(Math.random() * opts.length)];
+}
+
+function altTransport() {
+  const map = {
+    'austero':'Autobús local','mod-austero':'Metro + Uber ocasional',
+    'moderado':'Pase transporte público','mod-plus':'Auto de alquiler',
+    'sin-limites':'Chofer privado todo el viaje'
+  };
+  return map[currentBudget] || 'Autobús local';
+}
+
+function tprice(i) {
+  const map = { 'austero':[15,10],'mod-austero':[25,18],'moderado':[40,28],'mod-plus':[80,55],'sin-limites':[200,150] };
+  return (map[currentBudget] || [40,28])[i];
+}
+
+function flightHrs() {
+  const d = (document.getElementById('destination').value || '').toLowerCase();
+  if (d.includes('tokyo') || d.includes('bangkok')) return '14-16';
+  if (d.includes('paris') || d.includes('madrid') || d.includes('roma') || d.includes('amsterdam') || d.includes('london') || d.includes('londres')) return '11-13';
+  if (d.includes('nueva york') || d.includes('nyc') || d.includes('miami') || d.includes('los angeles')) return '5-6';
+  if (d.includes('cancún')) return '2-3';
+  return '8-12';
+}
+</script>
+</body>
+</html>
